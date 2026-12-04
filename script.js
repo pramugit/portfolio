@@ -1,12 +1,76 @@
 // ---------- preloader ----------
 const preloader = document.getElementById('preloader');
+document.body.style.overflow = 'hidden';
+
+// network/particle animation — evokes cloud + data connections
+const preloaderCanvas = document.getElementById('preloaderCanvas');
+let networkRAF = null;
+
+if (preloaderCanvas) {
+  const ctx = preloaderCanvas.getContext('2d');
+  let w, h, particles;
+
+  function sizeCanvas() {
+    w = preloaderCanvas.width = preloaderCanvas.offsetWidth * devicePixelRatio;
+    h = preloaderCanvas.height = preloaderCanvas.offsetHeight * devicePixelRatio;
+  }
+
+  function makeParticles() {
+    const count = Math.min(70, Math.floor((w * h) / 45000));
+    particles = Array.from({ length: count }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      vx: (Math.random() - 0.5) * 0.4,
+      vy: (Math.random() - 0.5) * 0.4,
+    }));
+  }
+
+  sizeCanvas();
+  makeParticles();
+  window.addEventListener('resize', () => { sizeCanvas(); makeParticles(); });
+
+  const linkDist = 140 * devicePixelRatio;
+
+  function drawNetwork() {
+    ctx.clearRect(0, 0, w, h);
+    particles.forEach(p => {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0 || p.x > w) p.vx *= -1;
+      if (p.y < 0 || p.y > h) p.vy *= -1;
+    });
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < linkDist) {
+          ctx.strokeStyle = `rgba(201,161,90,${0.16 * (1 - dist / linkDist)})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.stroke();
+        }
+      }
+    }
+    particles.forEach(p => {
+      ctx.fillStyle = 'rgba(201,161,90,0.55)';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 1.6 * devicePixelRatio, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    networkRAF = requestAnimationFrame(drawNetwork);
+  }
+  drawNetwork();
+}
+
 window.addEventListener('load', () => {
   setTimeout(() => {
     preloader.classList.add('is-hidden');
     document.body.style.overflow = '';
-  }, 1900);
+    if (networkRAF) cancelAnimationFrame(networkRAF);
+  }, 2400);
 });
-document.body.style.overflow = 'hidden';
 
 // ---------- nav scroll state ----------
 const nav = document.getElementById('siteNav');
